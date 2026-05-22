@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meeting Booker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:      #0d1117;
+      --paper:    #f5f3ee;
+      --cream:    #ede9e1;
+      --rule:     #c8c2b8;
+      --accent:   #1a4fd8;
+      --accent-h: #133db5;
+      --red:      #c0392b;
+      --green:    #1a7f4b;
+      --warn:     #7c4a00;
+      --shadow:   rgba(13,17,23,.10);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    header {
+      background: var(--ink);
+      color: #e8e4dc;
+      padding: 22px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--accent);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .logo h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      letter-spacing: -.3px;
+    }
+    .logo p { font-size: 12px; color: #8b8880; margin-top: 1px; }
+
+    /* ── Auth pill ─────────────────────────────────────────────── */
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .auth-status {
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .auth-status.connected {
+      background: rgba(26,127,75,.25);
+      color: #6ee7a8;
+    }
+    .auth-status.disconnected {
+      background: rgba(192,57,43,.2);
+      color: #f08080;
+    }
+    .btn-auth {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .15s, transform .1s;
+    }
+    .btn-auth:active { transform: scale(.97); }
+    .btn-connect    { background: var(--accent); color: #fff; }
+    .btn-connect:hover { background: var(--accent-h); }
+    .btn-disconnect { background: #2d2d2d; color: #bbb; }
+    .btn-disconnect:hover { background: #3a3a3a; }
+
+    /* ── Flash messages ────────────────────────────────────────── */
+    .flash-zone { padding: 16px 40px 0; max-width: 780px; margin: 0 auto; width: 100%; }
+    .flash {
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      line-height: 1.5;
+      border-left: 4px solid;
+    }
+    .flash a { color: inherit; font-weight: 600; }
+    .flash.success { background: #ecfdf5; color: var(--green); border-color: var(--green); }
+    .flash.error   { background: #fef2f2; color: var(--red);   border-color: var(--red); }
+    .flash.info    { background: #eff6ff; color: var(--accent); border-color: var(--accent); }
+
+    /* ── Main layout ───────────────────────────────────────────── */
+    main {
+      flex: 1;
+      max-width: 780px;
+      margin: 36px auto 60px;
+      width: 100%;
+      padding: 0 20px;
+    }
+
+    /* ── Gate overlay ─────────────────────────────────────────── */
+    .gate {
+      background: var(--cream);
+      border: 2px dashed var(--rule);
+      border-radius: 16px;
+      padding: 48px;
+      text-align: center;
+    }
+    .gate .gate-icon { font-size: 48px; margin-bottom: 16px; }
+    .gate h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+    .gate p { color: #5a5650; font-size: 15px; max-width: 380px; margin: 0 auto 24px; line-height: 1.6; }
+
+    /* ── Card ──────────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--ink);
+      padding: 28px 36px;
+      color: #e8e4dc;
+    }
+    .card-header h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 26px;
+      margin-bottom: 4px;
+    }
+    .card-header p { font-size: 13px; color: #8b8880; }
+
+    .card-body { padding: 36px; }
+
+    /* ── Form grid ─────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .full { grid-column: 1 / -1; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      color: #5a5650;
+    }
+    .field label .req { color: var(--accent); margin-left: 2px; }
+
+    .field input,
+    .field select,
+    .field textarea {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      padding: 11px 14px;
+      border: 1.5px solid var(--rule);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      width: 100%;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26,79,216,.12);
+      background: #fff;
+    }
+    .field textarea { resize: vertical; min-height: 90px; }
+
+    .field .hint {
+      font-size: 11px;
+      color: #8b8880;
+      line-height: 1.4;
+    }
+
+    /* ── Divider ───────────────────────────────────────────────── */
+    .divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0;
+    }
+    .divider span { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #aaa8a4; white-space: nowrap; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+
+    /* ── Submit ────────────────────────────────────────────────── */
+    .submit-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .submit-row .note { font-size: 12px; color: #8b8880; }
+    .btn-submit {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 13px 32px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      box-shadow: 0 2px 10px rgba(26,79,216,.3);
+    }
+    .btn-submit:hover {
+      background: var(--accent-h);
+      box-shadow: 0 4px 16px rgba(26,79,216,.4);
+    }
+    .btn-submit:active { transform: scale(.97); }
+
+    /* ── How it works ──────────────────────────────────────────── */
+    .how {
+      margin-top: 32px;
+      background: var(--cream);
+      border-radius: 12px;
+      padding: 24px 28px;
+    }
+    .how h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+    .steps { display: flex; gap: 16px; flex-wrap: wrap; }
+    .step {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 26px; height: 26px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step p { font-size: 13px; color: #5a5650; line-height: 1.5; }
+    .step strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 560px) {
+      header { padding: 16px 20px; }
+      .card-body { padding: 24px 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .full { grid-column: 1; }
+      main { margin-top: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📅</div>
+    <div>
+      <h1>Meeting Booker</h1>
+      <p>Google Calendar · Gmail · Pure Python</p>
+    </div>
+  </div>
+  <div class="auth-bar">
+    {% if authenticated %}
+      <span class="auth-status connected">● Google Connected</span>
+      <a href="/logout" class="btn-auth btn-disconnect">Disconnect</a>
+    {% else %}
+      <span class="auth-status disconnected">● Not connected</span>
+      <a href="/authorise" class="btn-auth btn-connect">Connect Google →</a>
+    {% endif %}
+  </div>
+</header>
+
+<!-- ── Flash messages ───────────────────────────────────────────────── -->
+<div class="flash-zone">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ category }}">{{ message|safe }}</div>
+  {% endfor %}
+</div>
+
+<!-- ── Main ────────────────────────────────────────────────────────── -->
+<main>
+
+  {% if not authenticated %}
+  <!-- Gate: must connect Google first -->
+  <div class="gate">
+    <div class="gate-icon">🔐</div>
+    <h2>Connect your Google account</h2>
+    <p>Meeting Booker needs permission to create calendar events and send confirmation emails via Gmail.</p>
+    <a href="/authorise" class="btn-auth btn-connect" style="display:inline-block;font-size:15px;padding:12px 28px;">
+      Sign in with Google →
+    </a>
+  </div>
+
+  {% else %}
+  <!-- Booking form -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Book a Meeting</h2>
+      <p>Fill in the details below — invites are sent automatically to all attendees.</p>
+    </div>
+    <div class="card-body">
+      <form action="/book" method="POST" novalidate>
+
+        <div class="form-grid">
+
+          <!-- Title -->
+          <div class="field full">
+            <label>Meeting Title <span class="req">*</span></label>
+            <input type="text" name="title" placeholder="e.g. Q3 Planning Session" required maxlength="200" />
+          </div>
+
+          <div class="divider"><span>When</span></div>
+
+          <!-- Date/Time -->
+          <div class="field">
+            <label>Start Date &amp; Time <span class="req">*</span></label>
+            <input type="datetime-local" name="start_datetime" required
+                   min="{{ now_iso }}" />
+          </div>
+
+          <!-- Duration -->
+          <div class="field">
+            <label>Duration <span class="req">*</span></label>
+            <select name="duration" required>
+              {% for d in duration_options %}
+                <option value="{{ d }}"{% if d == 60 %} selected{% endif %}>
+                  {% if d < 60 %}{{ d }} minutes{% elif d == 60 %}1 hour{% else %}{{ d // 60 }}h {% if d % 60 %}{{ d % 60 }}m{% endif %}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Timezone -->
+          <div class="field full">
+            <label>Timezone <span class="req">*</span></label>
+            <select name="timezone">
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">America/New_York (ET)</option>
+              <option value="America/Chicago">America/Chicago (CT)</option>
+              <option value="America/Denver">America/Denver (MT)</option>
+              <option value="America/Los_Angeles">America/Los_Angeles (PT)</option>
+              <option value="Europe/London">Europe/London (GMT/BST)</option>
+              <option value="Europe/Paris">Europe/Paris (CET)</option>
+              <option value="Europe/Berlin">Europe/Berlin (CET)</option>
+              <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+              <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+              <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+              <option value="Australia/Sydney" selected>Australia/Sydney (AEDT)</option>
+              <option value="Pacific/Auckland">Pacific/Auckland (NZST)</option>
+            </select>
+          </div>
+
+          <div class="divider"><span>Where &amp; What</span></div>
+
+          <!-- Location -->
+          <div class="field full">
+            <label>Location / Video Link</label>
+            <input type="text" name="location" placeholder="Leave blank to auto-generate a Google Meet link" maxlength="300" />
+            <span class="hint">Room name, address, or paste a video call URL. Empty = Google Meet generated automatically.</span>
+          </div>
+
+          <!-- Description -->
+          <div class="field full">
+            <label>Description / Agenda</label>
+            <textarea name="description" placeholder="Meeting agenda, pre-read links, context…"></textarea>
+          </div>
+
+          <div class="divider"><span>Who</span></div>
+
+          <!-- Attendees -->
+          <div class="field full">
+            <label>Attendee Emails <span class="req">*</span></label>
+            <textarea name="attendees" rows="3"
+                      placeholder="alice@example.com, bob@example.com&#10;(one per line or comma-separated)"
+                      required></textarea>
+            <span class="hint">
+              The organiser (your Google account) is added automatically.
+              Separate multiple emails with commas or newlines.
+            </span>
+          </div>
+
+          <!-- Submit -->
+          <div class="submit-row">
+            <span class="note">📧 Confirmation emails sent to all parties</span>
+            <button type="submit" class="btn-submit">Book Meeting →</button>
+          </div>
+
+        </div><!-- /form-grid -->
+      </form>
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+  {% endif %}
+
+  <!-- How it works -->
+  <div class="how">
+    <h3>How it works</h3>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div><strong>Connect Google</strong><p>OAuth 2.0 grants access to Calendar &amp; Gmail — no passwords stored.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div><strong>Fill the form</strong><p>All fields are validated client- and server-side before any API call.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div><strong>Event created</strong><p>Google Calendar event is booked with native invite delivery to attendees.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div><strong>Emails sent</strong><p>Rich HTML confirmation emails dispatched to organiser and every invitee via Gmail.</p></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
